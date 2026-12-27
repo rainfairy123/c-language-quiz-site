@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="基于华东交通大学多套 C 语言试卷整理的离线刷题网站">
+  <title>C 语言试卷刷题站</title>
+  <meta name="theme-color" content="#14213d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="C 刷题站">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="page-grid" aria-hidden="true"></div>
+  <div class="glow glow-left" aria-hidden="true"></div>
+  <div class="glow glow-right" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" type="button" data-action="go-home" aria-label="返回首页">
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span>
+          <strong>C 语言刷题站</strong>
+          <small>试卷综合训练</small>
+        </span>
+      </button>
+
+      <nav class="nav-tabs" aria-label="主导航">
+        <button class="nav-tab is-active" type="button" data-view="home">开始练习</button>
+        <button class="nav-tab" type="button" data-view="exam">模拟测试</button>
+        <button class="nav-tab" type="button" data-view="wrong">错题本 <span id="wrong-nav-count">0</span></button>
+        <button class="nav-tab" type="button" data-view="progress">学习记录</button>
+      </nav>
+
+      <button class="icon-button" id="reset-progress" type="button" title="清空本机学习记录" aria-label="清空本机学习记录">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 11v5m4-5v5"/>
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <section id="view-home" class="view is-visible">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">9 套独立试卷 · 按知识点归类</p>
+            <h1>把会做的题，<span>变成稳定得分。</span></h1>
+            <p class="hero-text">覆盖表达式、选择循环、数组、字符串、指针、函数、程序阅读和编程题。所有记录只保存在当前浏览器。</p>
+            <div class="hero-actions">
+              <button class="button button-primary" id="quick-start" type="button">
+                随机练 10 题
+                <span aria-hidden="true">→</span>
+              </button>
+              <button class="button button-secondary" id="continue-wrong" type="button">复习错题</button>
+            </div>
+          </div>
+
+          <aside class="hero-panel" aria-label="学习概览">
+            <div class="score-ring" id="home-ring">
+              <div>
+                <strong id="home-accuracy">0%</strong>
+                <small>正确率</small>
+              </div>
+            </div>
+            <div class="hero-panel-copy">
+              <p class="eyebrow">今日建议</p>
+              <h2 id="home-recommendation">先完成一组随机练习</h2>
+              <p id="home-recommendation-detail">系统会根据你的错题和未掌握题目动态调整。</p>
+            </div>
+          </aside>
+        </div>
+
+        <div class="stats-grid" aria-label="题库统计">
+          <article class="stat-card">
+            <span class="stat-label">题库总量</span>
+            <strong id="stat-total">0</strong>
+            <small>道综合题</small>
+          </article>
+          <article class="stat-card stat-accent">
+            <span class="stat-label">已掌握</span>
+            <strong id="stat-mastered">0</strong>
+            <small>最近一次答对</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">待复习</span>
+            <strong id="stat-wrong">0</strong>
+            <small>错题本中</small>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">练习覆盖</span>
+            <strong id="stat-covered">0%</strong>
+            <small>已做题目比例</small>
+          </article>
+        </div>
+
+        <div class="workspace-grid">
+          <section class="surface setup-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">自定义练习</p>
+                <h2>选择训练范围</h2>
+              </div>
+              <span class="mini-note">可多条件组合</span>
+            </div>
+
+            <div class="filter-grid">
+              <label class="field">
+                <span>知识点</span>
+                <select id="filter-category">
+                  <option value="all">全部知识点</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>来源试卷</span>
+                <select id="filter-source">
+                  <option value="all">全部试卷</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>题型</span>
+                <select id="filter-type">
+                  <option value="all">全部题型</option>
+                  <option value="single">单项选择</option>
+                  <option value="fill">填空/写结果</option>
+                  <option value="coding">编程题</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>题目数量</span>
+                <select id="filter-count">
+                  <option value="10">10 题</option>
+                  <option value="20">20 题</option>
+                  <option value="30">30 题</option>
+                  <option value="all">全部匹配题</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="setup-result">
+              <div>
+                <span class="setup-count" id="match-count">0</span>
+                <p>道题符合当前条件</p>
+              </div>
+              <div class="setup-actions">
+                <button class="button button-secondary" id="start-filtered" type="button">顺序练习</button>
+                <button class="button button-primary" id="start-random-filtered" type="button">随机开始</button>
+              </div>
+            </div>
+          </section>
+
+          <aside class="surface quick-panel">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">快速入口</p>
+                <h2>刷题模式</h2>
+              </div>
+            </div>
+            <button class="mode-card mode-primary" id="mode-exam" type="button">
+              <span class="mode-icon">卷</span>
+              <span>
+                <strong>整卷模拟测试</strong>
+                <small>按原试卷题型、分值和时限作答</small>
+              </span>
+              <span class="mode-arrow">→</span>
+            </button>
+            <button class="mode-card" id="mode-code" type="button">
+              <span class="mode-icon">&lt;/&gt;</span>
+              <span>
+                <strong>读程序专项</strong>
+                <small>循环、指针、数组输出题</small>
+              </span>
+              <span class="mode-arrow">→</span>
+            </button>
+            <button class="mode-card" id="mode-unseen" type="button">
+              <span class="mode-icon">＋</span>
+              <span>
+                <strong>只练没做过的题</strong>
+                <small>优先补齐练习覆盖</small>
+              </span>
+              <span class="mode-arrow">→</span>
+            </button>
+          </aside>
+        </div>
+
+        <section class="surface category-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">知识点地图</p>
+              <h2>高频考点分布</h2>
+            </div>
+            <span class="mini-note">点击知识点直接开练</span>
+          </div>
+          <div id="category-grid" class="category-grid"></div>
+        </section>
+      </section>
+
+      <section id="view-exam" class="view">
+        <div class="page-heading exam-page-heading">
+          <p class="eyebrow">整卷模拟测试</p>
+          <h1>按原试卷结构完成一套卷</h1>
+          <p>各卷型保留原卷的大题顺序、题型配比、分值和时间。作答期间不显示答案，交卷后统一评分并复盘。</p>
+        </div>
+
+        <div class="exam-notice">
+          <div><strong>统一交卷</strong><span>作答中不揭示答案，可跳过题目，最后统一结算</span></div>
+          <div><strong>计时作答</strong><span>倒计时结束后自动交卷，提前交卷会二次确认</span></div>
+          <div><strong>编程题自评</strong><span>客观题自动评分，参考实现展示后按完成程度自评</span></div>
+        </div>
+
+        <div id="exam-template-grid" class="exam-template-grid"></div>
+
+        <section class="surface exam-history-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">模拟考试记录</p>
+              <h2>最近完成的整卷</h2>
+            </div>
+          </div>
+          <div id="exam-history-list" class="history-list"></div>
+        </section>
+      </section>
+
+      <section id="view-quiz" class="view" aria-live="polite">
+        <div class="quiz-topline">
+          <button class="text-button" id="exit-quiz" type="button">← 退出本次练习</button>
+          <div class="quiz-progress-copy">
+            <strong id="quiz-progress-label">第 1 / 10 题</strong>
+            <span id="quiz-timer">00:00</span>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div class="progress-fill" id="quiz-progress-bar"></div>
+        </div>
+
+        <div class="quiz-workspace">
+          <article class="question-card" id="question-card">
+            <div class="question-meta" id="question-meta"></div>
+            <h1 id="question-title"></h1>
+            <pre class="code-block" id="question-code" hidden></pre>
+            <p class="question-helper" id="question-helper" hidden></p>
+
+            <div class="answer-area" id="answer-area"></div>
+
+            <div class="feedback" id="feedback" hidden></div>
+
+            <div class="question-actions" id="question-actions">
+              <button class="button button-primary" id="submit-answer" type="button">提交答案</button>
+              <button class="button button-primary" id="next-question" type="button" hidden>下一题 →</button>
+            </div>
+          </article>
+
+          <aside class="ai-assistant" id="ai-assistant" aria-label="AI 学习助手">
+            <div class="assistant-heading">
+              <div class="assistant-avatar" aria-hidden="true">AI</div>
+              <div>
+                <strong>AI 学习助手</strong>
+                <span>本地题库检索 · 不联网</span>
+              </div>
+              <span class="assistant-status" id="assistant-status">在线</span>
+            </div>
+
+            <div class="assistant-context" id="assistant-context"></div>
+            <div class="assistant-actions" id="assistant-actions">
+              <button type="button" data-assistant-action="hint">给个提示</button>
+              <button type="button" data-assistant-action="steps">讲思路</button>
+              <button type="button" data-assistant-action="eliminate">排除法</button>
+              <button type="button" data-assistant-action="knowledge">知识点</button>
+              <button type="button" data-assistant-action="check">检查答案</button>
+            </div>
+            <div class="assistant-messages" id="assistant-messages" aria-live="polite"></div>
+            <form class="assistant-form" id="assistant-form">
+              <input id="assistant-input" type="text" autocomplete="off" placeholder="例如：为什么短路后 b 不变？">
+              <button type="submit">提问</button>
+            </form>
+          </aside>
+        </div>
+
+        <div class="keyboard-tip">选择项可按数字键 <kbd>1</kbd>–<kbd>4</kbd>，回车提交。</div>
+      </section>
+
+      <section id="view-summary" class="view">
+        <div class="summary-hero">
+          <p class="eyebrow" id="summary-kicker">本次练习完成</p>
+          <h1 id="summary-title">继续把薄弱点补齐</h1>
+          <p id="summary-subtitle">下面是本次练习的结果。</p>
+        </div>
+
+        <div class="summary-stats">
+          <article>
+            <span>正确</span>
+            <strong id="summary-correct">0</strong>
+          </article>
+          <article>
+            <span>待复习</span>
+            <strong id="summary-wrong">0</strong>
+          </article>
+          <article>
+            <span>正确率</span>
+            <strong id="summary-accuracy">0%</strong>
+          </article>
+          <article>
+            <span>用时</span>
+            <strong id="summary-time">00:00</strong>
+          </article>
+        </div>
+
+        <section class="surface exam-result-panel" id="exam-result-panel" hidden>
+          <div class="exam-result-heading">
+            <div>
+              <p class="eyebrow">模拟考试结算</p>
+              <h2>卷面得分</h2>
+            </div>
+            <div class="exam-score-block">
+              <strong id="exam-total-score">0</strong>
+              <span>/ <span id="exam-score-max">100</span> 分</span>
+            </div>
+          </div>
+          <p id="exam-score-note" class="exam-score-note"></p>
+          <div id="exam-section-breakdown" class="exam-section-breakdown"></div>
+          <div id="exam-selfgrade-list" class="exam-selfgrade-list"></div>
+        </section>
+
+        <section class="surface summary-list-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">错题回顾</p>
+              <h2>本次需要再看一遍的题</h2>
+            </div>
+          </div>
+          <div id="summary-wrong-list" class="review-list"></div>
+        </section>
+
+        <div class="summary-actions">
+          <button class="button button-primary" id="retry-wrong" type="button">只练本次错题</button>
+          <button class="button button-secondary" id="summary-home" type="button">返回首页</button>
+        </div>
+      </section>
+
+      <section id="view-wrong" class="view">
+        <div class="page-heading">
+          <p class="eyebrow">错题本</p>
+          <h1>集中处理反复出错的题</h1>
+          <p>题目会保留到你连续答对；编程题由你自行判断是否掌握。</p>
+        </div>
+        <div class="wrong-toolbar">
+          <span id="wrong-summary">暂无错题</span>
+          <button class="button button-primary" id="start-wrong-book" type="button">开始复习错题</button>
+        </div>
+        <div id="wrong-list" class="review-list"></div>
+      </section>
+
+      <section id="view-progress" class="view">
+        <div class="page-heading">
+          <p class="eyebrow">学习记录</p>
+          <h1>看清已经练到哪里</h1>
+          <p>数据保存在本地浏览器中，刷新页面不会丢失。</p>
+        </div>
+        <div class="progress-layout">
+          <section class="surface mastery-panel">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">知识点掌握度</p>
+                <h2>按正确率排序</h2>
+              </div>
+            </div>
+            <div id="mastery-list" class="mastery-list"></div>
+          </section>
+          <aside class="surface history-panel">
+            <div class="section-heading compact">
+              <div>
+                <p class="eyebrow">最近练习</p>
+                <h2>训练记录</h2>
+              </div>
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>题库整理自本机提供的 9 套 C 语言相关试卷</span>
+      <span>离线运行 · 本地保存 · 无账号需求</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./questions.js"></script>
+  <script src="./exams.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
