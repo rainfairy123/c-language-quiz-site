@@ -270,8 +270,8 @@ async function run() {
       styleSheets: document.styleSheets.length,
       controlled: Boolean(navigator.serviceWorker.controller)
     })`);
-    if (summary.bankSize !== 163) throw new Error(`离线题库数量异常：${summary.bankSize}`);
-    if (summary.statTotal !== "163") throw new Error(`离线首页题量显示异常：${summary.statTotal}`);
+    if (summary.bankSize !== 202) throw new Error(`离线题库数量异常：${summary.bankSize}`);
+    if (summary.statTotal !== String(summary.bankSize)) throw new Error(`离线首页题量显示异常：${summary.statTotal}`);
     if (!summary.styleSheets) throw new Error("离线重载后样式表没有加载。");
     if (!summary.controlled) throw new Error("离线重载后页面没有被 service worker 接管。");
     log(`离线重载成功：${JSON.stringify(summary)}`);

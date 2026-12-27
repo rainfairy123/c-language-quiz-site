@@ -19,6 +19,7 @@
     "指针": "解引用、指针运算与数组访问",
     "结构体": "成员访问与结构体指针",
     "程序阅读": "多行代码执行过程与输出结果",
+    "程序填空": "根据程序逻辑补全空缺表达式",
     "程序改错": "定位语法、逻辑与边界错误",
     "综合编程": "完整程序设计与函数实现"
   };
@@ -32,6 +33,7 @@
   const state = {
     view: "home",
     selectedOption: null,
+    selectedParts: [],
     answered: false,
     revealed: false,
     selfAssessment: null,
@@ -164,8 +166,9 @@
     if (kind === "judge") return isJudgeQuestion(question);
     if (kind === "choice") return question.type === "single" && !isJudgeQuestion(question);
     if (kind === "fill") return question.type === "fill" && question.category !== "程序阅读";
-    if (kind === "reading") return question.category === "程序阅读";
-    if (kind === "debug") return question.category === "程序改错";
+    if (kind === "reading") return question.type === "reading";
+    if (kind === "debug") return question.type === "debug";
+    if (kind === "programfill") return question.type === "programfill";
     if (kind === "coding") return question.type === "coding" && question.category !== "程序改错";
     return false;
   }
@@ -185,29 +188,61 @@
     const usedIds = new Set();
     const questions = [];
     const entries = [];
+    const fixedIds = Array.isArray(template.questionIds) && template.questionIds.length
+      ? template.questionIds
+      : null;
 
-    template.sections.forEach((section, sectionIndex) => {
-      const pointsList = sectionPointList(section);
-      const candidates = shuffle(BANK.filter((question) => {
-        return !usedIds.has(question.id) && questionMatchesKind(question, section.kind);
-      })).slice(0, section.count);
-
-      if (candidates.length < section.count) {
-        throw new Error(`卷型“${template.title}”的“${section.title}”题量不足。`);
+    if (fixedIds) {
+      let cursor = 0;
+      template.sections.forEach((section, sectionIndex) => {
+        const pointsList = sectionPointList(section);
+        for (let questionIndex = 0; questionIndex < section.count; questionIndex += 1) {
+          const id = fixedIds[cursor];
+          cursor += 1;
+          const question = BANK.find((item) => item.id === id);
+          if (!question) throw new Error(`卷型“${template.title}”引用了不存在的题目：${id}`);
+          if (!questionMatchesKind(question, section.kind)) {
+            throw new Error(`卷型“${template.title}”的“${section.title}”与题目 ${id} 的类型不匹配。`);
+          }
+          if (usedIds.has(question.id)) throw new Error(`卷型“${template.title}”重复引用了题目：${id}`);
+          usedIds.add(question.id);
+          questions.push(question);
+          entries.push({
+            sectionIndex,
+            sectionTitle: section.title,
+            instruction: section.instruction,
+            kind: section.kind,
+            points: pointsList[questionIndex]
+          });
+        }
+      });
+      if (cursor < fixedIds.length) {
+        throw new Error(`卷型“${template.title}”的固定题号多于各题型合计。`);
       }
+    } else {
+      template.sections.forEach((section, sectionIndex) => {
+        const pointsList = sectionPointList(section);
+        const candidates = shuffle(BANK.filter((question) => {
+          return !usedIds.has(question.id) && questionMatchesKind(question, section.kind);
+        })).slice(0, section.count);
 
-      candidates.forEach((question, questionIndex) => {
-        usedIds.add(question.id);
-        questions.push(question);
-        entries.push({
-          sectionIndex,
-          sectionTitle: section.title,
-          instruction: section.instruction,
-          kind: section.kind,
-          points: pointsList[questionIndex]
+        if (candidates.length < section.count) {
+          throw new Error(`卷型“${template.title}”的“${section.title}”题量不足。`);
+        }
+
+        candidates.forEach((question, questionIndex) => {
+          usedIds.add(question.id);
+          questions.push(question);
+          entries.push({
+            sectionIndex,
+            sectionTitle: section.title,
+            instruction: section.instruction,
+            kind: section.kind,
+            points: pointsList[questionIndex]
+          });
         });
       });
-    });
+    }
 
     return {
       template,
@@ -414,6 +449,7 @@
     state.answered = false;
     state.revealed = false;
     state.selfAssessment = null;
+    state.selectedParts = [];
     showView("quiz");
     renderQuestion();
     startTimer();
@@ -481,6 +517,7 @@
     state.answered = false;
     state.revealed = false;
     state.selfAssessment = null;
+    state.selectedParts = [];
 
     els["quiz-progress-label"].textContent = state.session.exam
       ? `模拟测试 · 第 ${position} / ${total} 题`
@@ -522,6 +559,9 @@
     return {
       single: "单项选择",
       fill: "填空 / 写结果",
+      reading: "阅读理解",
+      programfill: "程序填空",
+      debug: "程序改错",
       coding: "编程题"
     }[type] || type;
   }
@@ -573,6 +613,98 @@
       return;
     }
 
+    if (question.type === "reading") {
+      (question.parts || []).forEach((part, partIndex) => {
+        const partBox = document.createElement("div");
+        partBox.className = "reading-part";
+        partBox.dataset.part = String(partIndex);
+
+        const prompt = document.createElement("p");
+        prompt.className = "reading-part-prompt";
+        prompt.textContent = part.prompt;
+        const options = document.createElement("div");
+        options.className = "part-options";
+
+        (part.options || []).forEach((optionText, optionIndex) => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "part-option";
+          button.dataset.part = String(partIndex);
+          button.dataset.option = String(optionIndex);
+
+          const key = document.createElement("span");
+          key.className = "option-key";
+          key.textContent = String.fromCharCode(65 + optionIndex);
+          const text = document.createElement("span");
+          text.textContent = optionText;
+          button.append(key, text);
+          options.appendChild(button);
+        });
+
+        partBox.append(prompt, options);
+        els["answer-area"].appendChild(partBox);
+      });
+      return;
+    }
+
+    if (question.type === "programfill") {
+      const list = document.createElement("div");
+      list.className = "blank-list";
+      (question.spaces || []).forEach((space, index) => {
+        const item = document.createElement("label");
+        item.className = "blank-item";
+
+        const label = document.createElement("span");
+        label.className = "blank-label";
+        label.textContent = space.label || `第${index + 1}空`;
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "blank-input";
+        input.dataset.index = String(index);
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.placeholder = "填写这一空的内容";
+
+        item.append(label, input);
+        list.appendChild(item);
+      });
+      els["answer-area"].appendChild(list);
+      return;
+    }
+
+    if (question.type === "debug") {
+      const list = document.createElement("div");
+      list.className = "blank-list";
+      (question.slots || []).forEach((slot, index) => {
+        const item = document.createElement("div");
+        item.className = "blank-item blank-debug-item";
+
+        const head = document.createElement("div");
+        head.className = "blank-head";
+        const label = document.createElement("span");
+        label.className = "blank-label";
+        label.textContent = slot.label || `第${index + 1}处`;
+        const original = document.createElement("code");
+        original.className = "blank-original";
+        original.textContent = slot.original || "";
+        head.append(label, original);
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "blank-input";
+        input.dataset.index = String(index);
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.placeholder = "输入改正后的这一行";
+
+        item.append(head, input);
+        list.appendChild(item);
+      });
+      els["answer-area"].appendChild(list);
+      return;
+    }
+
     const wrapper = document.createElement("label");
     wrapper.className = "text-answer";
     const label = document.createElement("span");
@@ -603,6 +735,7 @@
     "指针": "先确定指针当前指向谁，再做解引用或移动；数组名在表达式中通常表示首元素地址。",
     "结构体": "先确认使用的是变量本身还是结构体指针，再选择 . 或 -> 访问成员。",
     "程序阅读": "按语句顺序记录变量表，每进入循环或分支都更新一次，尤其注意后置 ++、switch 穿透和静态变量。",
+    "程序填空": "先看循环变量和边界条件，再对照输出/判定式确定空缺位置应填的表达式或数值。",
     "程序改错": "按预处理、声明、输入地址、条件判断、函数定义和输出格式六类逐行扫描。",
     "综合编程": "先写输入和边界，再拆出循环条件、累加变量与最终输出；函数题先确定参数和返回值。"
   };
@@ -667,6 +800,32 @@
       return fillAnswerIsCorrect(value, question.accept || [])
         ? "按题库的可接受答案规则，你填写的结果正确。"
         : "按题库的可接受答案规则，当前结果还不能匹配，请检查空格、符号或计算过程。";
+    }
+    if (question.type === "reading") {
+      const parts = question.parts || [];
+      const missing = parts.findIndex((part, index) => state.selectedParts[index] === undefined || state.selectedParts[index] === null);
+      if (missing >= 0) return `还有第 ${missing + 1} 小题没有选择。先完成所有小题再检查。`;
+      const wrong = [];
+      parts.forEach((part, index) => {
+        if (state.selectedParts[index] !== part.answer) wrong.push(`第 ${index + 1} 小题`);
+      });
+      return wrong.length
+        ? `${wrong.join("、")}的选择与正确答案不一致，请回到对应代码片段重新推导。`
+        : "各小题当前选择均与正确答案一致。";
+    }
+    if (question.type === "programfill" || question.type === "debug") {
+      const inputs = [...els["answer-area"].querySelectorAll(".blank-input")];
+      const items = question.type === "programfill" ? (question.spaces || []) : (question.slots || []);
+      const empty = inputs.findIndex((input) => !normalizeAnswer(input.value));
+      if (empty >= 0) return `第 ${empty + 1} 空还没有填写。`;
+      const wrong = [];
+      inputs.forEach((input, index) => {
+        const item = items[index] || {};
+        if (!fillAnswerIsCorrect(input.value, item.acceptable || [])) wrong.push(`第 ${index + 1} 空`);
+      });
+      return wrong.length
+        ? `${wrong.join("、")}与可接受答案不一致，请检查运算符、分号或变量名。`
+        : "各空填写的内容都在可接受答案范围内。";
     }
     const input = document.getElementById("answer-input");
     const value = input ? input.value.trim() : "";
@@ -734,6 +893,18 @@
     });
   }
 
+  function selectReadingPart(partIndex, optionIndex) {
+    if (state.answered || state.revealed) return;
+    const buttons = [
+      ...els["answer-area"].querySelectorAll(`.part-option[data-part="${partIndex}"]`)
+    ];
+    if (!buttons[optionIndex]) return;
+    state.selectedParts[partIndex] = optionIndex;
+    buttons.forEach((button, index) => {
+      button.classList.toggle("is-selected", index === optionIndex);
+    });
+  }
+
   function normalizeAnswer(value) {
     return String(value ?? "")
       .replace(/\r\n?/g, "\n")
@@ -791,6 +962,33 @@
       return;
     }
 
+    if (question.type === "reading") {
+      const parts = question.parts || [];
+      const missing = parts.findIndex((part, index) => state.selectedParts[index] === undefined || state.selectedParts[index] === null);
+      if (missing >= 0) {
+        showToast(`请先完成第 ${missing + 1} 小题的选择。`);
+        return;
+      }
+      const correct = parts.every((part, index) => state.selectedParts[index] === part.answer);
+      markObjectiveAnswer(question, correct);
+      return;
+    }
+
+    if (question.type === "programfill" || question.type === "debug") {
+      const inputs = [...els["answer-area"].querySelectorAll(".blank-input")];
+      const items = question.type === "programfill" ? (question.spaces || []) : (question.slots || []);
+      if (inputs.some((input) => !normalizeAnswer(input.value))) {
+        showToast("请先填完所有空。");
+        return;
+      }
+      const correct = inputs.every((input, index) => {
+        const item = items[index] || {};
+        return fillAnswerIsCorrect(input.value, item.acceptable || []);
+      });
+      markObjectiveAnswer(question, correct);
+      return;
+    }
+
     if (question.type === "coding") {
       revealCodingReference(question);
     }
@@ -802,21 +1000,46 @@
     const entry = state.session.exam.entries[state.session.index];
     const input = document.getElementById("answer-input");
     let response = "";
+    let answered = false;
     let correct = null;
+    let earnedPoints = 0;
 
     if (question.type === "single") {
       response = state.selectedOption === null ? "" : String(state.selectedOption);
+      answered = state.selectedOption !== null;
       correct = state.selectedOption === null ? false : state.selectedOption === question.answer;
+      earnedPoints = correct ? entry.points : 0;
     } else if (question.type === "fill") {
       response = input ? input.value : "";
-      correct = normalizeAnswer(response)
-        ? fillAnswerIsCorrect(response, question.accept || [])
-        : false;
+      answered = Boolean(normalizeAnswer(response));
+      correct = answered ? fillAnswerIsCorrect(response, question.accept || []) : false;
+      earnedPoints = correct ? entry.points : 0;
+    } else if (question.type === "reading") {
+      const parts = question.parts || [];
+      response = parts.map((part, index) => (
+        state.selectedParts[index] === undefined ? null : state.selectedParts[index]
+      ));
+      answered = parts.length > 0 && response.every((value) => value !== null);
+      const correctParts = parts.filter((part, index) => state.selectedParts[index] === part.answer).length;
+      correct = parts.length > 0 && correctParts === parts.length;
+      earnedPoints = parts.length ? Math.round((entry.points * correctParts) / parts.length) : 0;
+    } else if (question.type === "programfill" || question.type === "debug") {
+      const inputs = [...els["answer-area"].querySelectorAll(".blank-input")];
+      const items = question.type === "programfill" ? (question.spaces || []) : (question.slots || []);
+      response = inputs.map((blank) => blank.value);
+      answered = response.some((value) => Boolean(normalizeAnswer(value)));
+      const correctBlanks = inputs.filter((blank, index) => {
+        const item = items[index] || {};
+        return Boolean(normalizeAnswer(blank.value)) && fillAnswerIsCorrect(blank.value, item.acceptable || []);
+      }).length;
+      correct = inputs.length > 0 && correctBlanks === inputs.length;
+      earnedPoints = inputs.length ? Math.round((entry.points * correctBlanks) / inputs.length) : 0;
     } else {
       response = input ? input.value : "";
+      answered = Boolean(String(response).trim());
     }
 
-    if (!String(response).trim()) {
+    if (!answered) {
       const shouldSkip = window.confirm("本题尚未作答，确定跳过吗？跳过将按未作答处理。");
       if (!shouldSkip) return;
     }
@@ -825,9 +1048,9 @@
       id: question.id,
       correct,
       response,
-      answered: Boolean(String(response).trim()),
+      answered,
       points: entry.points,
-      earnedPoints: correct ? entry.points : 0,
+      earnedPoints,
       sectionIndex: entry.sectionIndex,
       selfScoreRatio: question.type === "coding" ? null : undefined
     });
@@ -845,6 +1068,15 @@
     const input = document.getElementById("answer-input");
     if (input) input.disabled = true;
 
+    let response;
+    if (question.type === "fill") {
+      response = input ? input.value : "";
+    } else if (question.type === "programfill" || question.type === "debug") {
+      response = [...els["answer-area"].querySelectorAll(".blank-input")].map((blank) => blank.value);
+    } else if (question.type === "reading") {
+      response = [...state.selectedParts];
+    }
+
     if (question.type === "single") {
       const options = [...els["answer-area"].querySelectorAll(".option")];
       options.forEach((button, index) => {
@@ -852,9 +1084,27 @@
         if (index === question.answer) button.classList.add("is-correct");
         if (index === state.selectedOption && !correct) button.classList.add("is-wrong");
       });
+    } else if (question.type === "reading") {
+      (question.parts || []).forEach((part, partIndex) => {
+        const selected = state.selectedParts[partIndex];
+        els["answer-area"].querySelectorAll(`.part-option[data-part="${partIndex}"]`).forEach((button) => {
+          const optionIndex = Number.parseInt(button.dataset.option, 10);
+          button.disabled = true;
+          if (optionIndex === part.answer) button.classList.add("is-correct");
+          if (optionIndex === selected && selected !== part.answer) button.classList.add("is-wrong");
+        });
+      });
+    } else if (question.type === "programfill" || question.type === "debug") {
+      const inputs = [...els["answer-area"].querySelectorAll(".blank-input")];
+      const items = question.type === "programfill" ? (question.spaces || []) : (question.slots || []);
+      inputs.forEach((blank, index) => {
+        const item = items[index] || {};
+        blank.disabled = true;
+        blank.classList.add(fillAnswerIsCorrect(blank.value, item.acceptable || []) ? "is-correct" : "is-wrong");
+      });
     }
 
-    registerResult(question, correct, question.type === "fill" ? input.value : undefined);
+    registerResult(question, correct, response);
     showObjectiveFeedback(question, correct);
     finishQuestionActions();
   }
@@ -875,6 +1125,26 @@
       reference.textContent = `可接受答案：${(question.accept || []).slice(0, 3).join(" / ")}`;
       reference.style.marginTop = "8px";
       els.feedback.appendChild(reference);
+    }
+
+    if (!correct && question.type === "reading") {
+      const reference = document.createElement("p");
+      reference.style.marginTop = "8px";
+      reference.textContent = `正确答案：${(question.parts || []).map((part, index) => `${index + 1}.${String.fromCharCode(65 + part.answer)}`).join("  ")}`;
+      els.feedback.appendChild(reference);
+    }
+
+    if (!correct && (question.type === "programfill" || question.type === "debug")) {
+      const items = question.type === "programfill" ? (question.spaces || []) : (question.slots || []);
+      const reference = document.createElement("p");
+      reference.style.marginTop = "8px";
+      reference.textContent = `参考答案：${items.map((item, index) => `${index + 1}. ${(item.acceptable || []).slice(0, 2).join(" / ")}`).join("；")}`;
+      els.feedback.appendChild(reference);
+      if (question.type === "debug" && question.reference) {
+        const code = document.createElement("pre");
+        code.textContent = question.reference;
+        els.feedback.appendChild(code);
+      }
     }
   }
 
@@ -1424,6 +1694,14 @@
     });
 
     els["answer-area"].addEventListener("click", (event) => {
+      const partOption = event.target.closest(".part-option");
+      if (partOption) {
+        selectReadingPart(
+          Number.parseInt(partOption.dataset.part, 10),
+          Number.parseInt(partOption.dataset.option, 10)
+        );
+        return;
+      }
       const option = event.target.closest(".option");
       if (option) selectOption(Number.parseInt(option.dataset.option, 10));
     });

@@ -1,7 +1,7 @@
 {
   "name": "C 语言试卷刷题站",
   "short_name": "C 刷题站",
-  "description": "基于多套 C 语言试卷整理的离线刷题站",
+  "description": "202 题 C 语言离线刷题站：单选、填空、程序阅读、程序填空、程序改错与编程题",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,7 +1,7 @@
 /* C 语言试卷刷题站 service worker：缓存全部静态资源，支持离线打开。 */
 "use strict";
 
-const CACHE_NAME = "c-quiz-cache-v1";
+const CACHE_NAME = "c-quiz-cache-v2";
 const PRECACHE_URLS = [
   "./",
   "./index.html",

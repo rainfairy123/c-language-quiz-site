@@ -1,8 +1,8 @@
 {
   "name": "c-language-quiz-site",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "基于 9 套 C 语言相关试卷整理的离线刷题网站",
+  "description": "基于 10 套 C 语言试卷与上机考试题整理的 202 题离线刷题网站",
   "scripts": {
     "test": "node tests/validate-question-bank.js",
     "test:browser": "node tests/browser-smoke.js",

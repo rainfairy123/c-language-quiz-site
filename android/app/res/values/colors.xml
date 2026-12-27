@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="paper">#F7F3EA</color>
+    <color name="ink">#14213D</color>
+    <color name="brand_blue">#1D4ED8</color>
+    <color name="brand_orange">#F97316</color>
+    <color name="ic_launcher_background">#F7F3EA</color>
+</resources>

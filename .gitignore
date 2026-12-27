@@ -2,3 +2,11 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# Android 构建产物与签名材料（不入库）
+android/dist/
+*.apk
+*.aab
+*.p12
+*.jks
+*.keystore

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="基于华东交通大学多套 C 语言试卷整理的离线刷题网站">
+  <meta name="description" content="202 题 C 语言离线刷题站：单项选择、填空、程序阅读、程序填空、程序改错、编程题，含 10 套整卷模拟，支持手机与平板。">
   <title>C 语言试卷刷题站</title>
   <meta name="theme-color" content="#14213d">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -49,9 +49,9 @@
       <section id="view-home" class="view is-visible">
         <div class="hero">
           <div class="hero-copy">
-            <p class="eyebrow">9 套独立试卷 · 按知识点归类</p>
+            <p class="eyebrow">10 套独立试卷 · 202 题 · 按知识点归类</p>
             <h1>把会做的题，<span>变成稳定得分。</span></h1>
-            <p class="hero-text">覆盖表达式、选择循环、数组、字符串、指针、函数、程序阅读和编程题。所有记录只保存在当前浏览器。</p>
+            <p class="hero-text">覆盖表达式、选择循环、数组、字符串、指针、函数、程序阅读、程序填空、程序改错和编程题。所有记录只保存在当前浏览器。</p>
             <div class="hero-actions">
               <button class="button button-primary" id="quick-start" type="button">
                 随机练 10 题
@@ -128,6 +128,9 @@
                   <option value="all">全部题型</option>
                   <option value="single">单项选择</option>
                   <option value="fill">填空/写结果</option>
+                  <option value="reading">阅读理解</option>
+                  <option value="programfill">程序填空</option>
+                  <option value="debug">程序改错</option>
                   <option value="coding">编程题</option>
                 </select>
               </label>
@@ -197,6 +200,28 @@
             <span class="mini-note">点击知识点直接开练</span>
           </div>
           <div id="category-grid" class="category-grid"></div>
+        </section>
+
+        <section class="surface install-panel" aria-label="安装到手机或平板">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">装到手机 / 平板</p>
+              <h2>随身离线刷题</h2>
+            </div>
+            <span class="mini-note">两种方式任选</span>
+          </div>
+          <div class="install-grid">
+            <article class="install-card">
+              <strong>iPhone / iPad（网页版 PWA）</strong>
+              <p>用 Safari 打开线上页面，点「分享」→「添加到主屏幕」，之后从主屏幕图标进入，断网也能刷题。</p>
+              <a class="button button-secondary" href="https://rainfairy123.github.io/c-language-quiz-site/" target="_blank" rel="noopener">打开线上版</a>
+            </article>
+            <article class="install-card">
+              <strong>安卓（APK 安装包）</strong>
+              <p>下载最新 APK 安装即可；如系统提示「未知来源」，允许本次安装即可，无需其他权限。</p>
+              <a class="button button-primary" href="https://github.com/rainfairy123/c-language-quiz-site/releases/latest" target="_blank" rel="noopener">下载 Android APK</a>
+            </article>
+          </div>
         </section>
       </section>
 
@@ -385,7 +410,7 @@
     </main>
 
     <footer class="footer">
-      <span>题库整理自本机提供的 9 套 C 语言相关试卷</span>
+      <span>题库整理自本机提供的 10 套 C 语言试卷与上机考试题</span>
       <span>离线运行 · 本地保存 · 无账号需求</span>
     </footer>
   </div>

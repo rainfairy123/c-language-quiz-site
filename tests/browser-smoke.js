@@ -104,8 +104,11 @@ async function run() {
     }
 
     for (let attempt = 0; attempt < 30; attempt += 1) {
-      const ready = await evaluate("document.readyState === 'complete' && document.getElementById('stat-total')?.textContent");
-      if (ready === "161") break;
+      const ready = await evaluate(`document.readyState === 'complete'
+        && Array.isArray(window.C_LANGUAGE_QUIZ_BANK)
+        && window.C_LANGUAGE_QUIZ_BANK.length > 0
+        && document.getElementById('stat-total')?.textContent === String(window.C_LANGUAGE_QUIZ_BANK.length)`);
+      if (ready) break;
       await sleep(100);
     }
 
@@ -228,6 +231,96 @@ async function run() {
     if (!codingCompleted) throw new Error("编程题自评后不能进入下一题。");
 
     await evaluate("window.confirm = () => true; document.querySelector('.brand').click()");
+    await sleep(100);
+    await evaluate(`(() => {
+      const type = document.getElementById('filter-type');
+      type.value = 'reading';
+      type.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('start-filtered').click();
+    })()`);
+    await sleep(150);
+    const readingRendered = await evaluate(`(() => {
+      const parts = document.querySelectorAll('#answer-area .reading-part');
+      return parts.length >= 1
+        && document.querySelectorAll('#answer-area .part-option').length >= parts.length * 2;
+    })()`);
+    if (!readingRendered) throw new Error("程序阅读题没有正确渲染小题选项。");
+    await evaluate("document.getElementById('submit-answer').click()");
+    await sleep(80);
+    const readingBlocked = await evaluate("document.getElementById('feedback').hidden");
+    if (!readingBlocked) throw new Error("程序阅读题未选完不应被判分。");
+    const readingGraded = await evaluate(`(() => {
+      const question = window.C_LANGUAGE_QUIZ_BANK.find((q) => q.type === 'reading');
+      (question.parts || []).forEach((part, partIndex) => {
+        const button = document.querySelector('#answer-area .part-option[data-part="' + partIndex + '"][data-option="' + part.answer + '"]');
+        if (button) button.click();
+      });
+      document.getElementById('submit-answer').click();
+      return document.getElementById('feedback').classList.contains('is-correct');
+    })()`);
+    if (!readingGraded) throw new Error("程序阅读题自动判分失败。");
+
+    await evaluate("window.confirm = () => true; document.querySelector('.brand').click()");
+    await sleep(100);
+    await evaluate(`(() => {
+      const type = document.getElementById('filter-type');
+      type.value = 'programfill';
+      type.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('start-filtered').click();
+    })()`);
+    await sleep(150);
+    const programFillShape = await evaluate(`(() => {
+      const question = window.C_LANGUAGE_QUIZ_BANK.find((q) => q.type === 'programfill');
+      const inputs = document.querySelectorAll('#answer-area .blank-input');
+      return inputs.length >= 1 && inputs.length === (question.spaces || []).length;
+    })()`);
+    if (!programFillShape) throw new Error("程序填空题空白输入框数量与题目不一致。");
+    await evaluate("document.getElementById('submit-answer').click()");
+    await sleep(80);
+    const programFillBlocked = await evaluate("document.getElementById('feedback').hidden");
+    if (!programFillBlocked) throw new Error("程序填空题未填完不应被判分。");
+    const programFillGraded = await evaluate(`(() => {
+      const question = window.C_LANGUAGE_QUIZ_BANK.find((q) => q.type === 'programfill');
+      const inputs = [...document.querySelectorAll('#answer-area .blank-input')];
+      inputs.forEach((input, index) => {
+        input.value = question.spaces[index].acceptable[0];
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      document.getElementById('submit-answer').click();
+      return document.getElementById('feedback').classList.contains('is-correct');
+    })()`);
+    if (!programFillGraded) throw new Error("程序填空题自动判分失败。");
+
+    await evaluate("window.confirm = () => true; document.querySelector('.brand').click()");
+    await sleep(100);
+    await evaluate(`(() => {
+      const type = document.getElementById('filter-type');
+      type.value = 'debug';
+      type.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('start-filtered').click();
+    })()`);
+    await sleep(150);
+    const debugShape = await evaluate(`(() => {
+      const question = window.C_LANGUAGE_QUIZ_BANK.find((q) => q.type === 'debug');
+      const inputs = document.querySelectorAll('#answer-area .blank-input');
+      return inputs.length >= 1
+        && inputs.length === (question.slots || []).length
+        && document.querySelectorAll('#answer-area .blank-original').length === inputs.length;
+    })()`);
+    if (!debugShape) throw new Error("程序改错题渲染与题目数据不一致。");
+    const debugGraded = await evaluate(`(() => {
+      const question = window.C_LANGUAGE_QUIZ_BANK.find((q) => q.type === 'debug');
+      const inputs = [...document.querySelectorAll('#answer-area .blank-input')];
+      inputs.forEach((input, index) => {
+        input.value = question.slots[index].acceptable[0];
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      document.getElementById('submit-answer').click();
+      return document.getElementById('feedback').classList.contains('is-correct');
+    })()`);
+    if (!debugGraded) throw new Error("程序改错题自动判分失败。");
+
+    await evaluate("window.confirm = () => true; document.querySelector('.brand').click()");
     await sleep(80);
     await evaluate("document.querySelector('[data-view=\"exam\"]').click()");
     await sleep(100);
@@ -289,7 +382,7 @@ async function run() {
 
     await client.send("Browser.close");
     client.close();
-    console.log("浏览器冒烟测试通过：练习、AI 助教、三种题型、模拟组卷、倒计时锁定、交卷结算与编程自评均正常。");
+    console.log("浏览器冒烟测试通过：练习、AI 助教、六种题型（含阅读/程序填空/程序改错）、模拟组卷、倒计时锁定、交卷结算与编程自评均正常。");
   } finally {
     if (!browser.killed) {
       await sleep(250);

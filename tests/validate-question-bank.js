@@ -19,10 +19,10 @@ const exams = context.window.C_LANGUAGE_EXAM_TEMPLATES;
 const errors = [];
 const ids = new Set();
 const categories = new Set();
-const allowedTypes = new Set(["single", "fill", "coding"]);
+const allowedTypes = new Set(["single", "fill", "coding", "reading", "programfill", "debug"]);
 
-if (!Array.isArray(bank) || bank.length < 100) {
-  errors.push("题库应是至少包含 100 道题的数组。");
+if (!Array.isArray(bank) || bank.length !== 202) {
+  errors.push(`题库应恰好包含 202 道题，实际为 ${Array.isArray(bank) ? bank.length : "非数组"}。`);
 }
 
 for (const [index, question] of bank.entries()) {
@@ -57,6 +57,56 @@ for (const [index, question] of bank.entries()) {
   if (question.type === "coding" && !question.reference) {
     errors.push(`${label} 的编程题缺少参考实现。`);
   }
+
+  if (question.type === "reading") {
+    if (!question.code) errors.push(`${label} 的阅读题缺少 code。`);
+    if (!Array.isArray(question.parts) || !question.parts.length) {
+      errors.push(`${label} 的阅读题缺少 parts。`);
+    } else {
+      question.parts.forEach((part, partIndex) => {
+        const partLabel = `${label} 的第 ${partIndex + 1} 小题`;
+        if (!part.prompt) errors.push(`${partLabel} 缺少 prompt。`);
+        if (!Array.isArray(part.options) || part.options.length < 2) {
+          errors.push(`${partLabel} 至少需要两个选项。`);
+        }
+        if (!Number.isInteger(part.answer) || part.answer < 0 || part.answer >= (part.options || []).length) {
+          errors.push(`${partLabel} 的答案下标越界。`);
+        }
+      });
+    }
+  }
+
+  if (question.type === "programfill") {
+    const blankCount = ((question.code || "").match(/【\?】/g) || []).length;
+    if (!blankCount) errors.push(`${label} 的代码中没有【?】标记。`);
+    if (!Array.isArray(question.spaces) || question.spaces.length !== blankCount) {
+      errors.push(`${label} 的【?】数量与 spaces 数量不一致。`);
+    }
+    (question.spaces || []).forEach((space, spaceIndex) => {
+      const spaceLabel = `${label} 的第 ${spaceIndex + 1} 空`;
+      if (!space.label) errors.push(`${spaceLabel} 缺少 label。`);
+      if (!Array.isArray(space.acceptable) || !space.acceptable.length) {
+        errors.push(`${spaceLabel} 缺少可接受答案。`);
+      }
+    });
+  }
+
+  if (question.type === "debug") {
+    const foundCount = ((question.code || "").match(/FOUND/g) || []).length;
+    if (!foundCount) errors.push(`${label} 的代码中没有 FOUND 标记。`);
+    if (!Array.isArray(question.slots) || question.slots.length !== foundCount) {
+      errors.push(`${label} 的 FOUND 数量与 slots 数量不一致。`);
+    }
+    (question.slots || []).forEach((slot, slotIndex) => {
+      const slotLabel = `${label} 的第 ${slotIndex + 1} 处`;
+      if (!slot.label) errors.push(`${slotLabel} 缺少 label。`);
+      if (!slot.original) errors.push(`${slotLabel} 缺少 original。`);
+      if (!Array.isArray(slot.acceptable) || !slot.acceptable.length) {
+        errors.push(`${slotLabel} 缺少可接受答案。`);
+      }
+    });
+    if (!question.reference) errors.push(`${label} 的改错题缺少 reference。`);
+  }
 }
 
 if (categories.size < 8) {
@@ -64,9 +114,11 @@ if (categories.size < 8) {
 }
 
 const examIds = new Set();
-if (!Array.isArray(exams) || exams.length < 6) {
-  errors.push("模拟测试卷型应至少包含 6 种。");
+if (!Array.isArray(exams) || exams.length !== 10) {
+  errors.push(`模拟测试卷型应恰好包含 10 套，实际为 ${Array.isArray(exams) ? exams.length : "非数组"}。`);
 }
+
+const knownKinds = new Set(["judge", "choice", "fill", "reading", "programfill", "debug", "coding"]);
 
 function sectionPoints(section) {
   if (Array.isArray(section.points)) return section.points;
@@ -85,8 +137,9 @@ function matchesKind(question, kind) {
   if (kind === "judge") return isJudge(question);
   if (kind === "choice") return question.type === "single" && !isJudge(question);
   if (kind === "fill") return question.type === "fill" && question.category !== "程序阅读";
-  if (kind === "reading") return question.category === "程序阅读";
-  if (kind === "debug") return question.category === "程序改错";
+  if (kind === "reading") return question.type === "reading";
+  if (kind === "programfill") return question.type === "programfill";
+  if (kind === "debug") return question.type === "debug";
   if (kind === "coding") return question.type === "coding" && question.category !== "程序改错";
   return false;
 }
@@ -99,6 +152,9 @@ for (const exam of exams || []) {
     continue;
   }
   const total = exam.sections.reduce((sum, section) => {
+    if (!knownKinds.has(section.kind)) {
+      errors.push(`模拟卷 ${exam.id} 的“${section.title}”使用了未知题型 ${section.kind}。`);
+    }
     const points = sectionPoints(section);
     if (points.length !== section.count) {
       errors.push(`模拟卷 ${exam.id} 的“${section.title}”分值数量与题量不一致。`);
